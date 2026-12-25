@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ゆうまの ほしぞら たんけん</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 全画面 星空キャンバス -->
+  <canvas id="sky-canvas" aria-label="ほしぞら キャンバス"></canvas>
+
+  <!-- 上部ガラスHUD -->
+  <header class="hud-header" id="hud-header">
+    <div class="brand-area">
+      <div class="app-title">✨ ゆうまの <ruby>星空<rt>ほしぞら</rt></ruby> たんけん</div>
+      <div class="rank-badge" id="rank-badge">
+        <span id="rank-icon">🌱</span>
+        <span id="rank-text">ほしぞら みならい</span>
+      </div>
+    </div>
+
+    <nav class="season-tabs" id="season-tabs" aria-label="きせつをえらぶ"></nav>
+
+    <div class="header-actions">
+      <button type="button" class="hud-btn" id="btn-zukan" aria-label="せいざずかん">
+        <span>📖</span>
+        <span class="btn-label">ずかん <strong id="progress-count">0/13</strong></span>
+      </button>
+      <button type="button" class="hud-btn" id="btn-quiz" aria-label="せいざクイズ">
+        <span>🎯</span>
+        <span class="btn-label">クイズ</span>
+      </button>
+      <button type="button" class="hud-btn icon-only" id="btn-mute" aria-label="おとのオンオフ" title="おとのオン/オフ">
+        <span id="mute-icon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 季節サブタイトル (overview) -->
+  <div class="sky-subtitle" id="sky-subtitle"></div>
+
+  <!-- 星つなぎモード用アクションバー -->
+  <div class="connect-bar hidden" id="connect-bar">
+    <button type="button" class="action-pill secondary" id="btn-back-sky">
+      ← <ruby>星空<rt>ほしぞら</rt></ruby>にもどる
+    </button>
+    <div class="connect-prompt" id="connect-prompt">
+      <span id="connect-title">オリオン<ruby>座<rt>ざ</rt></ruby></span>
+      <span class="connect-sub">の <ruby>星<rt>ほし</rt></ruby>をつなごう！</span>
+    </div>
+    <div class="connect-right">
+      <div class="edges-pill" id="edges-pill">あと 8ほん</div>
+      <button type="button" class="action-pill hint" id="btn-hint">💡 ヒント</button>
+    </div>
+  </div>
+
+  <!-- 星空ビュー切り替えトグル (overview) -->
+  <div class="view-toggles" id="view-toggles" role="group" aria-label="ほしぞらひょうじ">
+    <button type="button" class="toggle-chip active" id="toggle-lines" aria-pressed="true">せいざの<ruby>線<rt>せん</rt></ruby></button>
+    <button type="button" class="toggle-chip active" id="toggle-art" aria-pressed="true">せいざの<ruby>絵<rt>え</rt></ruby></button>
+    <button type="button" class="toggle-chip active" id="toggle-names" aria-pressed="true"><ruby>星<rt>ほし</rt></ruby>の<ruby>名前<rt>なまえ</rt></ruby></button>
+  </div>
+
+  <!-- 下部 星座ドック (overview) -->
+  <footer class="constellation-dock" id="constellation-dock">
+    <div class="dock-list" id="dock-list"></div>
+  </footer>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 初回ウェルカム オーバーレイ -->
+  <div class="modal-backdrop" id="welcome-overlay">
+    <div class="modal-card welcome-card">
+      <div class="welcome-stars">✨🌟✨</div>
+      <h1>ゆうまくん、ようこそ！</h1>
+      <p class="ruby-body">
+        <ruby>夜<rt>よる</rt></ruby>の <ruby>空<rt>そら</rt></ruby>に うかぶ <ruby>星<rt>ほし</rt></ruby>と<ruby>星<rt>ほし</rt></ruby>を<br>
+        ゆびや マウスで <strong>なぞって</strong><br>
+        ぜんぶで <strong>13こ</strong>の <ruby>星座<rt>せいざ</rt></ruby>を かんせい させよう！
+      </p>
+      <div class="welcome-tips">
+        <span>🖱️ タップでも なぞっても OK！</span>
+        <span>🌠 ながれぼしも タップしてみよう</span>
+      </div>
+      <button type="button" class="primary-glow-btn" id="btn-start-adventure">
+        🌟 たんけんを はじめる！
+      </button>
+    </div>
+  </div>
+
+  <!-- 星座かんせい & 解説カード モーダル -->
+  <div class="modal-backdrop hidden" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <div class="modal-card info-card">
+      <button type="button" class="modal-close" id="btn-close-info" aria-label="とじる">✕</button>
+
+      <div class="info-banner" id="info-banner">✨ かんせい おめでとう！ ✨</div>
+
+      <div class="info-header">
+        <div class="info-preview-wrap" id="info-preview"></div>
+        <div class="info-title-block">
+          <div class="info-badges">
+            <span class="badge-season" id="info-season-badge">❄️ 冬</span>
+            <span class="badge-latin" id="info-latin">Orion</span>
+          </div>
+          <h2 id="info-title">オリオン<ruby>座<rt>ざ</rt></ruby></h2>
+          <p class="info-summary ruby-body" id="info-summary"></p>
+          <button type="button" class="speak-btn" id="btn-speak">
+            🔊 こえで きく
+          </button>
+        </div>
+      </div>
+
+      <div class="info-sections">
+        <section class="info-box">
+          <h3>🔭 みつけかたの ポイント</h3>
+          <p class="ruby-body" id="info-find"></p>
+        </section>
+        <section class="info-box myth">
+          <h3>📜 ギリシャ<ruby>神話<rt>しんわ</rt></ruby>の おはなし</h3>
+          <p class="ruby-body" id="info-myth"></p>
+        </section>
+        <section class="info-box fact">
+          <h3>💡 まめちしき</h3>
+          <p class="ruby-body" id="info-fact"></p>
+        </section>
+      </div>
+
+      <div class="stars-section">
+        <h3>⭐ おもな <ruby>星<rt>ほし</rt></ruby>リスト <small>（タップすると <ruby>星空<rt>ほしぞら</rt></ruby>で ひかるよ！）</small></h3>
+        <div class="star-chips" id="info-stars"></div>
+        <div class="star-detail hidden" id="star-detail"></div>
+      </div>
+
+      <div class="info-actions">
+        <button type="button" class="action-pill secondary" id="btn-replay-const">🔄 もういちど つなぐ</button>
+        <button type="button" class="action-pill primary" id="btn-next-const">つぎの せいざへ →</button>
+        <button type="button" class="action-pill secondary" id="btn-info-to-sky">🌌 <ruby>星空<rt>ほしぞら</rt></ruby>にもどる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- せいざスタンプ帳（ずかん）モーダル -->
+  <div class="modal-backdrop hidden" id="zukan-modal" role="dialog" aria-modal="true" aria-labelledby="zukan-title">
+    <div class="modal-card zukan-card">
+      <button type="button" class="modal-close" id="btn-close-zukan" aria-label="とじる">✕</button>
+      <h2 id="zukan-title">📖 ゆうまの せいざスタンプ<ruby>帳<rt>ちょう</rt></ruby></h2>
+
+      <div class="rank-progress-panel">
+        <div class="rank-row">
+          <div class="rank-now">
+            <span id="zukan-rank-icon">🌱</span>
+            <strong id="zukan-rank-title">ほしぞら みならい</strong>
+          </div>
+          <div class="rank-count" id="zukan-rank-count">0 / 13 かんせい</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="zukan-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="rank-next" id="zukan-rank-next"></div>
+      </div>
+
+      <div class="zukan-groups" id="zukan-groups"></div>
+
+      <div class="zukan-footer">
+        <button type="button" class="reset-link" id="btn-reset-progress">さいしょから あそぶ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- きらきら せいざクイズ モーダル -->
+  <div class="modal-backdrop hidden" id="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+    <div class="modal-card quiz-card">
+      <button type="button" class="modal-close" id="btn-close-quiz" aria-label="とじる">✕</button>
+      <h2 id="quiz-title">🎯 きらきら せいざクイズ</h2>
+      <div id="quiz-body"></div>
+    </div>
+  </div>
+
+  <script defer src="js/constellations.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/sky-canvas.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
